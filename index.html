@@ -219,6 +219,7 @@ h1{font-family:var(--font-d);font-weight:700;font-size:2.35rem;letter-spacing:-.
       <input class="inp" id="lPass" type="password" autocomplete="current-password" placeholder="Mot de passe" required>
       <div class="err" id="lErr"></div>
       <button class="btn main" id="lBtn" style="--tabc:var(--c-todo)">Se connecter</button>
+      <button class="btn" type="button" id="lInstall" hidden>Installer l'app sur cet appareil</button>
     </form>
   </section>
 
@@ -506,9 +507,11 @@ syncEl.addEventListener("click",()=>{
   if(!session)return;
   openSheet('<h4>Compte et synchro</h4><p class="acct">'+esc(session.email||"")+'</p>'+
     '<p class="acct">'+(pending.size?pending.size+" modification(s) pas encore envoyée(s).":"Tout est envoyé.")+(lastErr?" Dernier souci : réseau.":"")+'</p>'+
-    '<div class="actions"><button class="btn" id="aOut">Se déconnecter</button><button class="btn main" id="aSync">Synchroniser</button></div>');
+    '<div class="actions"><button class="btn" id="aOut">Se déconnecter</button><button class="btn main" id="aSync">Synchroniser</button></div>'+
+    (bip?'<div class="actions"><button class="btn main" id="aInstall" style="--tabc:var(--c-ideas)">Installer l\'app sur cet appareil</button></div>':''));
   sheetBody.onkeydown=null;sheetBody.onchange=null;
   sheetBody.onclick=e=>{if(e.target.closest("#aSync")){closeSheet();sync();}
+    if(e.target.closest("#aInstall")){closeSheet();install();}
     if(e.target.closest("#aOut")){if(pending.size&&!confirm("Des modifications ne sont pas encore envoyées. Se déconnecter quand même ?"))return;closeSheet();logout();}};
 });
 
@@ -534,6 +537,12 @@ applyTheme();
 // ---------- démarrage ----------
 render();
 if(session)sync().then(handleShare);else showLogin();
+// Chrome ne propose pas toujours l'installation (ex. après une désinstallation) : bouton dans l'app
+let bip=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();bip=e;$("#lInstall").hidden=false;});
+addEventListener("appinstalled",()=>{bip=null;$("#lInstall").hidden=true;});
+async function install(){if(!bip)return;bip.prompt();await bip.userChoice;bip=null;$("#lInstall").hidden=true;}
+$("#lInstall").addEventListener("click",install);
 if("serviceWorker" in navigator&&!LOCAL)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body></html>
